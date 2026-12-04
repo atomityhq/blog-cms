@@ -9,6 +9,17 @@ export interface MultiSelectOption {
   label: string;
 }
 
+export function mergeMultiSelectOptions(
+  options: MultiSelectOption[],
+  createdOptions: MultiSelectOption[],
+): MultiSelectOption[] {
+  if (createdOptions.length === 0) return options;
+  const byId = new Map<string, MultiSelectOption>();
+  for (const option of createdOptions) byId.set(option.id, option);
+  for (const option of options) byId.set(option.id, option);
+  return Array.from(byId.values());
+}
+
 export interface MultiSelectProps {
   id: string;
   options: MultiSelectOption[];
@@ -22,8 +33,8 @@ export interface MultiSelectProps {
 }
 
 /**
-- Chips + type-ahead combobox for picking several items (authors, tags).
-- Keyboard: ↑/↓ to move, Enter to toggle, Backspace on an empty box removes the last chip.
+ * Chips + type-ahead combobox for picking several items (authors, tags).
+ * Keyboard: ↑/↓ to move, Enter to toggle, Backspace on an empty box removes the last chip.
  */
 export function MultiSelect({ id, options, value, onChange, placeholder = "Search…", onCreate, renderChipPrefix }: MultiSelectProps) {
   const [query, setQuery] = useState("");
@@ -35,12 +46,10 @@ export function MultiSelect({ id, options, value, onChange, placeholder = "Searc
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
 
-  const mergedOptions = useMemo(() => {
-    const byId = new Map<string, MultiSelectOption>();
-    for (const option of createdOptions) byId.set(option.id, option);
-    for (const option of options) byId.set(option.id, option);
-    return Array.from(byId.values());
-  }, [options, createdOptions]);
+  const mergedOptions = useMemo(
+    () => mergeMultiSelectOptions(options, createdOptions),
+    [options, createdOptions],
+  );
 
   const selected = value.flatMap((v) => mergedOptions.filter((o) => o.id === v));
   const trimmed = query.trim();
